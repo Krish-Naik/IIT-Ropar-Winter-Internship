@@ -1,0 +1,54 @@
+const session = db.getMongo().startSession();
+
+session.startTransaction();
+
+try {
+  const refundAmount = 100;
+  const senderId = ObjectId("ALICE_ID");
+  const receiverId = ObjectId("BOB_ID");
+  const originalTxnId = ObjectId("ORIGINAL_TXN_ID");
+
+  db.users.updateOne(
+    { _id: senderId },
+    { $inc: { balance: refundAmount } },
+    { session }
+  );
+
+  const result = db.users.updateOne(
+    { _id: receiverId, balance: { $gte: refundAmount } },
+    { $inc: { balance: -refundAmount } },
+    { session }
+  );
+
+  if (result.matchedCount === 0) {
+    throw new Error("Receiver has insufficient balance for refund");
+  }
+
+  db.transactions.updateOne(
+    { _id: originalTxnId },
+    { $set: { status: "refunded" } },
+    { session }
+  );
+
+  db.transactions.insertOne(
+    {
+      from: receiverId,
+      to: senderId,
+      amount: refundAmount,
+      type: "refund",
+      date: new Date(),
+      status: "completed"
+    },
+    { session }
+  );
+
+  session.commitTransaction();
+  console.log("Refund completed successfully");
+
+} catch (error) {
+  session.abortTransaction();
+  console.error("Refund failed:", error.message);
+
+} finally {
+  session.endSession();
+}

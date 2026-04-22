@@ -1,0 +1,32 @@
+db.menu.insertOne({
+    name: "Tofu Buddha Bowl",
+    cuisine: "Asian",
+    price: {value: 9.50, currency: "USD"},
+    tags: ["vegan", "gluten-free"],
+    available: true
+});
+
+db.menu.find(
+{
+    available: true,
+    tags: "vegan",
+    price.value: {$lt: 12} 
+},
+{
+    _id: 0,
+    name: 1,
+    price: 1
+}
+);
+
+db.menu.updateMany(
+    {name: "Tofu Buddha Bowl"},
+    {
+        $set: {"price.value": 10}
+        $addToSet: {tags: "popular"}
+    }
+);
+
+db.menu.deleteOne({
+    name: "Old Special Soup"
+});
